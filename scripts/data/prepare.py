@@ -39,6 +39,8 @@ import yaml
 from pathlib import Path
 from template import Templates
 import nltk
+from security import safe_command
+
 try:
     nltk.data.find('tokenizers/punkt')
 except LookupError:
@@ -125,7 +127,7 @@ def main():
             --template "{config['template']}"
             """
             print(command)
-            result = subprocess.run(command, 
+            result = safe_command.run(subprocess.run, command, 
                                     shell=True, 
                                     check=True, 
                                     stdout=subprocess.PIPE, 
