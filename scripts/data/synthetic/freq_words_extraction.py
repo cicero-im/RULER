@@ -32,11 +32,12 @@ import os
 import argparse
 from pathlib import Path
 from tqdm import tqdm
-import random
 import string
 import numpy as np
 from nemo.collections.asr.parts.utils.manifest_utils import read_manifest, write_manifest
 import sys
+import secrets
+
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")) 
 from tokenizer import select_tokenizer
 from scipy.special import zeta 
@@ -59,7 +60,7 @@ parser.add_argument("--alpha", type=float, default=2.0, help='zeta distribution 
 parser.add_argument("--add_fewshot", action="store_true", default=False)
 
 args = parser.parse_args()
-random.seed(args.random_seed)
+secrets.SystemRandom().seed(args.random_seed)
 np.random.seed(args.random_seed)
 
 # Load Tokenizer
@@ -67,11 +68,11 @@ TOKENIZER = select_tokenizer(args.tokenizer_type, args.tokenizer_path)
 
 def generate_input_output(max_len, num_words=-1, coded_wordlen=6, vocab_size=2000, incremental=10, alpha=2.0):
     # generate vocab
-    vocab = [''.join(random.choices(string.ascii_lowercase, k=coded_wordlen)) for _ in range(vocab_size)]
+    vocab = [''.join(secrets.SystemRandom().choices(string.ascii_lowercase, k=coded_wordlen)) for _ in range(vocab_size)]
     while len(set(vocab)) < vocab_size:
-        vocab.append(''.join(random.choices(string.ascii_lowercase, k=coded_wordlen)))
+        vocab.append(''.join(secrets.SystemRandom().choices(string.ascii_lowercase, k=coded_wordlen)))
     vocab = sorted(list(set(vocab)))
-    random.Random(args.random_seed).shuffle(vocab)
+    secrets.SystemRandom().Random(args.random_seed).shuffle(vocab)
     vocab[0] = '...' # treat the top ranked as noise
 
     # sample words
@@ -81,7 +82,7 @@ def generate_input_output(max_len, num_words=-1, coded_wordlen=6, vocab_size=200
         sampled_cnt = num_words*(k**-alpha)/zeta(alpha)
         sampled_words = [[w] * zi for w, zi in zip(vocab, sampled_cnt.astype(int))]
         sampled_words = [x for wlst in sampled_words for x in wlst]
-        random.Random(args.random_seed).shuffle(sampled_words)
+        secrets.SystemRandom().Random(args.random_seed).shuffle(sampled_words)
         return template.format(context=' '.join(sampled_words), query=''), vocab[1:4]
     
     if num_words > 0:

@@ -34,10 +34,11 @@ import importlib
 import numpy as np
 from pathlib import Path
 from tqdm import tqdm
-import random
 import wonderwords
 from nemo.collections.asr.parts.utils.manifest_utils import read_manifest, write_manifest
 import sys
+import secrets
+
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")) 
 from tokenizer import select_tokenizer
 from nltk.tokenize import sent_tokenize
@@ -66,7 +67,7 @@ parser.add_argument("--type_needle_k", type=str, default='words', help='[Options
 parser.add_argument("--type_needle_v", type=str, default='numbers', help='[Options] numbers, words, uuids.')
 
 args = parser.parse_args()
-random.seed(args.random_seed)
+secrets.SystemRandom().seed(args.random_seed)
 np.random.seed(args.random_seed)
 args.num_needle_k = max(args.num_needle_k, args.num_needle_q)
 
@@ -102,14 +103,14 @@ DEPTHS = list(np.round(np.linspace(0, 100, num=40, endpoint=True)).astype(int))
 def generate_random_number(num_digits=7):
     lower_bound = 10**(num_digits - 1)
     upper_bound = 10**num_digits - 1
-    return str(random.randint(lower_bound, upper_bound))
+    return str(secrets.SystemRandom().randint(lower_bound, upper_bound))
 
 def generate_random_word():
-    word = random.choice(words)
+    word = secrets.choice(words)
     return word
 
 def generate_random_uuid():
-    return str(uuid.UUID(int=random.getrandbits(128), version=4))
+    return str(uuid.UUID(int=secrets.SystemRandom().getrandbits(128), version=4))
 
 def generate_random(type_needle: str):
     if type_needle == 'numbers':
@@ -135,14 +136,14 @@ def generate_input_output(num_haystack):
             ))
         values.append(value)
     
-    random.Random(args.random_seed).shuffle(needles)
+    secrets.SystemRandom().Random(args.random_seed).shuffle(needles)
     
     # Context
     if args.type_haystack == 'essay':
         text = " ".join(haystack[:num_haystack])
         document_sents = sent_tokenize(text.strip())
         insertion_positions = [0] + \
-                              sorted([int(len(document_sents) * (depth / 100)) for depth in random.sample(DEPTHS, len(needles))]) + \
+                              sorted([int(len(document_sents) * (depth / 100)) for depth in secrets.SystemRandom().sample(DEPTHS, len(needles))]) + \
                               [len(document_sents)]
         document_sents_list = []
         for i in range(1,len(insertion_positions)):
@@ -164,14 +165,14 @@ def generate_input_output(num_haystack):
             ) for _ in range(num_haystack)]
 
             
-        indexes = sorted(random.sample(range(num_haystack), len(needles)), reverse=True)
+        indexes = sorted(secrets.SystemRandom().sample(range(num_haystack), len(needles)), reverse=True)
         for index, element in zip(indexes, needles):
             sentences.insert(index, element)
         context = "\n".join(sentences)
 
 
     ## Query and Answer
-    indices = random.sample(range(args.num_needle_k), args.num_needle_q)
+    indices = secrets.SystemRandom().sample(range(args.num_needle_k), args.num_needle_q)
     queries = [keys[i] for i in indices]
     answers = [a for i in indices for a in values[i]]
     query = ', '.join(queries[:-1]) + ', and ' + queries[-1] if len(queries) > 1 else queries[0]

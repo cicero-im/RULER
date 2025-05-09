@@ -32,10 +32,11 @@ import os
 import argparse
 from pathlib import Path
 from tqdm import tqdm
-import random
 import wonderwords
 from nemo.collections.asr.parts.utils.manifest_utils import read_manifest, write_manifest
 import sys
+import secrets
+
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")) 
 from tokenizer import select_tokenizer
 
@@ -57,7 +58,7 @@ parser.add_argument("--freq_ucw", type=int, default=3)
 parser.add_argument("--num_cw", type=int, default=10)
 
 args = parser.parse_args()
-random.seed(args.random_seed)
+secrets.SystemRandom().seed(args.random_seed)
 
 # Load Tokenizer
 TOKENIZER = select_tokenizer(args.tokenizer_type, args.tokenizer_path)
@@ -67,13 +68,13 @@ adjs = wonderwords.random_word._get_words_from_text_file("adjectivelist.txt")
 verbs = wonderwords.random_word._get_words_from_text_file("verblist.txt")
 words = nouns + adjs + verbs
 words = sorted(list(set(words)))
-random.Random(args.random_seed).shuffle(words)
+secrets.SystemRandom().Random(args.random_seed).shuffle(words)
 
 def get_example(num_words, common_repeats=30, uncommon_repeats=3, common_nums=10):
-    word_list_full = random.sample(words, num_words)
+    word_list_full = secrets.SystemRandom().sample(words, num_words)
     common, uncommon = word_list_full[:common_nums], word_list_full[common_nums:]  
     word_list = common * int(common_repeats) + uncommon * int(uncommon_repeats) 
-    random.Random(args.random_seed).shuffle(word_list)
+    secrets.SystemRandom().Random(args.random_seed).shuffle(word_list)
 
     # Formatting the word list as "1. word1 2. word2 3. word3 ..."
     context = ' '.join([f"{i + 1}. {word}" for i, word in enumerate(word_list)])
