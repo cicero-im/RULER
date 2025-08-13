@@ -31,11 +31,11 @@ import os
 import argparse
 from pathlib import Path
 from tqdm import tqdm
-import random
 import string
 from constants import TASKS
 from nemo.collections.asr.parts.utils.manifest_utils import read_manifest, write_manifest
 import sys
+import secrets
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")) 
 from tokenizer import select_tokenizer
@@ -59,7 +59,7 @@ parser.add_argument("--num_hops", type=int, default=4, help='number of hops in e
 parser.add_argument("--add_fewshot", action="store_true", default=False)
 
 args = parser.parse_args()
-random.seed(args.random_seed)
+secrets.SystemRandom().seed(args.random_seed)
 np.random.seed(args.random_seed)
 
 # Load Tokenizer
@@ -70,9 +70,9 @@ def generate_chains(num_chains, num_hops, is_icl=False):
     vars_all = []
     k = 5 if not is_icl else 3
     num_hops = num_hops if not is_icl else min(10, num_hops)
-    vars_all = [''.join(random.choices(string.ascii_uppercase, k=k)).upper() for _ in range((num_hops+1) * num_chains)]
+    vars_all = [''.join(secrets.SystemRandom().choices(string.ascii_uppercase, k=k)).upper() for _ in range((num_hops+1) * num_chains)]
     while len(set(vars_all)) < num_chains * (num_hops+1):
-        vars_all.append(''.join(random.choices(string.ascii_uppercase, k=k)).upper())
+        vars_all.append(''.join(secrets.SystemRandom().choices(string.ascii_uppercase, k=k)).upper())
 
     vars_ret = []
     chains_ret = []
@@ -103,7 +103,7 @@ def generate_input_output(num_noises, num_chains, num_hops, is_icl=False):
     # sample random positions to insert variable assignment
     for chain_i in chains:
         # sample random positions (sorted) to insert variable assignment
-        positions = list(sorted(random.sample(range(len(sentences)), len(chain_i))))
+        positions = list(sorted(secrets.SystemRandom().sample(range(len(sentences)), len(chain_i))))
         for insert_pi, j in zip(positions, range(len(chain_i))):
             sentences.insert(insert_pi+j, chain_i[j])
 
@@ -131,7 +131,7 @@ def randomize_icl(icl_example):
     icl_tgt_cut = icl_example.index(TASKS['variable_tracking']['answer_prefix'][-10:])
     icl_tgt = icl_example[icl_tgt_cut+10:].strip().split()
     for item in icl_tgt:
-        new_item = ''.join(random.choices(string.ascii_uppercase, k=len(item))).upper()
+        new_item = ''.join(secrets.SystemRandom().choices(string.ascii_uppercase, k=len(item))).upper()
         icl_example = icl_example.replace(item, new_item)
     return icl_example
 

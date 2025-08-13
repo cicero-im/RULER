@@ -31,10 +31,11 @@ import json
 import argparse
 from pathlib import Path
 from tqdm import tqdm
-import random
 import numpy as np
 from nemo.collections.asr.parts.utils.manifest_utils import read_manifest, write_manifest
 import sys
+import secrets
+
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")) 
 from tokenizer import select_tokenizer
 
@@ -58,7 +59,7 @@ parser.add_argument("--remove_newline_tab", action='store_true', help='remove `\
 parser.add_argument("--dataset", type=str, required=True, help='dataset file')
 
 args = parser.parse_args()
-random.seed(args.random_seed)
+secrets.SystemRandom().seed(args.random_seed)
 np.random.seed(args.random_seed)
 
 # Load Tokenizer
@@ -125,15 +126,15 @@ def generate_input_output(index, num_docs):
     if num_docs < len(DOCS):
         if (num_docs - len(curr_docs)) > len(curr_more):
             addition_docs = [i for i, d in enumerate(DOCS) if i not in curr_docs + curr_more]
-            all_docs = curr_docs + curr_more + random.sample(addition_docs, max(0, num_docs - len(curr_docs) - len(curr_more)))
+            all_docs = curr_docs + curr_more + secrets.SystemRandom().sample(addition_docs, max(0, num_docs - len(curr_docs) - len(curr_more)))
         else:
-            all_docs = curr_docs + random.sample(curr_more, num_docs - len(curr_docs))
+            all_docs = curr_docs + secrets.SystemRandom().sample(curr_more, num_docs - len(curr_docs))
     
         all_docs = [DOCS[idx] for idx in all_docs]
     else:
         all_docs = DOCS
         
-    random.Random(args.random_seed).shuffle(all_docs)
+    secrets.SystemRandom().Random(args.random_seed).shuffle(all_docs)
     
     context = '\n\n'.join([DOCUMENT_PROMPT.format(i=i+1, document=d) for i, d in enumerate(all_docs)])
     input_text = args.template.format(
